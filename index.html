@@ -12,7 +12,7 @@
 </head>
 <body>
 <a class="skip" href="#menu">Skip to the menu</a>
-<canvas id="world" aria-hidden="true"></canvas><canvas id="reel" aria-hidden="true"></canvas><div id="veil" aria-hidden="true"></div>
+<canvas id="world" aria-hidden="true"></canvas><canvas id="deep" aria-hidden="true"></canvas><canvas id="reel" aria-hidden="true"></canvas><div id="veil" aria-hidden="true"></div>
 <div id="loader" aria-hidden="true"><p lang="ta">கடல் ராசா</p><i></i></div>
 <header><a class="mark" href="#top"><img src="img/logo.webp" alt="Kadal Raasa, non-veg restaurants" width="150" height="28"></a>
 <nav aria-label="Main"><a href="#menu" data-ta="மெனு">Menu</a><a href="#branches" data-ta="கிளைகள்">Branches</a><button id="lang" type="button" lang="ta" aria-label="Show the page in Tamil">தமிழ்</button></nav></header>
@@ -97,10 +97,11 @@
 </main>
 <button id="bag" type="button" hidden><span data-ta="ஆர்டர்">Your order</span> <b>0</b></button>
 <dialog id="order" aria-labelledby="oh"><form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form><h2 id="oh" data-ta="உங்கள் ஆர்டர்">Your order</h2><ul></ul><p class="sum"></p><a class="btn" id="wa" target="_blank" rel="noopener" data-ta="வாட்ஸ்அப்பில் அனுப்பு">Send on WhatsApp</a><p class="note">This opens WhatsApp with your list. The restaurant confirms the final price and time.</p></dialog>
-<script>window.KR_N={inside:{l:133,p:133,skip:function(i){return i%2&&(i%22<7||i%22>15)}},table:{l:55,p:55}}</script>
+<script>window.KR_N={sea:{l:99,p:99},inside:{l:133,p:133,skip:function(i){return i%2&&(i%22<7||i%22>15)}},table:{l:55,p:55}}</script>
 <script src="film.js"></script>
 <script src="app.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
-<script defer src="assets.js"></script><script defer src="scene.js"></script>
+<script src="journey.js"></script>
+<script>/* live 3D sea for laptops only; phones already run journey.js */
+if(!KRJourney.on())['https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js','assets.js','scene.js'].forEach(function(u,i){var s=document.createElement('script');s.async=false;s.src=u;s.onload=s.onerror=function(){if(i===2&&!(window.KRScene&&KRScene.ready))KRJourney.start()};document.body.appendChild(s)})</script>
 </body>
 </html>

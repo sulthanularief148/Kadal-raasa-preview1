@@ -42,33 +42,34 @@ $$('[data-ta]').forEach(function(e){if(!e.closest('.wheel'))e.dataset.en=e.textC
 $('#lang').onclick=function(){ta=!ta;this.textContent=ta?'English':'தமிழ்';this.lang=ta?'en':'ta';this.setAttribute('aria-label',ta?'Show the page in English':'Show the page in Tamil');$$('[data-ta]').forEach(function(e){if(e.closest('.wheel'))return;e.textContent=ta?e.dataset.ta:e.dataset.en;e.lang=ta?'ta':'en';if(e.matches('.rise'))split(e)});$$('button',tabs).forEach(function(b,i){b.textContent=MENU[i][ta?1:0]});open(cur);var d=items[Math.max(0,shown)].dataset;if(!d.pr)$('.pr',plate).textContent=ta?'இன்றைய விலை கேளுங்கள்':'Ask today’s price'};
 
 /* ---------- the dish wheel ---------- */
-var menu=$('#menu'),items=$$('.wheel li'),n=items.length,plate=$('.plate'),pos=0,shown=-1,W=innerWidth,H=innerHeight;
-function goal(){var r=menu.getBoundingClientRect();return clamp(-r.top/(r.height-H),0,1)*(n-1)}
-function go(i){i=clamp(i,0,n-1);var top=menu.getBoundingClientRect().top+scrollY;scrollTo({top:top+i/(n-1)*(menu.offsetHeight-H)+1,behavior:calm?'auto':'smooth'})}
+var menu=$('#menu'),stage=$('.stage'),items=$$('.wheel li'),n=items.length,plate=$('.plate'),pos=0,shown=-1,W=innerWidth,H=innerHeight;
+function goal(){var r=menu.getBoundingClientRect();return clamp(-r.top/(r.height-stage.offsetHeight),0,1)*(n-1)}
+function go(i){i=clamp(i,0,n-1);var top=menu.getBoundingClientRect().top+scrollY;scrollTo({top:top+i/(n-1)*(menu.offsetHeight-stage.offsetHeight)+1,behavior:calm?'auto':'smooth'})}
 $('#next').onclick=function(){go(Math.round(goal())+1)};$('#prev').onclick=function(){go(Math.round(goal())-1)};
 var dx=0,sx=null;$('#table').addEventListener('pointerdown',function(e){sx=e.clientX});addEventListener('pointerup',function(e){if(sx==null)return;var d=e.clientX-sx;sx=null;if(Math.abs(d)>40)go(Math.round(goal())+(d<0?1:-1))});
 var table=KRFilm($('#table'),{base:'film/table',n:KR_N.table});
-function paint(force){var tq=Math.floor(pos);table.at((tq+clamp((pos-tq-.14)/.72,0,1))/(n-1));
+function paint(force){table.at(KRGlide(pos)/(n-1));
  var k=clamp(Math.round(pos),0,n-1);if(k!==shown||force){shown=k;var d=items[k].dataset;$('h2 span',plate).textContent=d.ta;$('h2 b',plate).textContent=d.en;$('.pr',plate).textContent=d.pr||(ta?'இன்றைய விலை கேளுங்கள்':'Ask today’s price');if(!calm){plate.classList.remove('sw');void plate.offsetWidth;plate.classList.add('sw')}}}
 /* fetch the table film a little before it is needed */
 new IntersectionObserver(function(e,o){if(e[0].isIntersecting){table.start();o.disconnect()}},{rootMargin:'250% 0px'}).observe(menu);
 
 /* ---------- per-frame page motion ---------- */
 var pins=$$('#journey .stop').map(function(s,i){return{s:s,t:$('.say',s),i:i}}),book=$('.book'),card=$('#card'),bar=$('header'),par=$$('.frame,.pic'),ly=-1;
-function frame(){requestAnimationFrame(frame);var y=scrollY,g=goal();var moving=Math.abs(g-pos)>.0005||y!==ly;if(!moving)return;ly=y;
+var lt=0,touch=matchMedia('(pointer: coarse)').matches,vw=innerWidth;
+function frame(now){requestAnimationFrame(frame);var dt=Math.min(.05,((now||0)-lt)/1000||.016);lt=now||0;var y=scrollY,g=goal();var moving=Math.abs(g-pos)>.0005||y!==ly;if(!moving)return;ly=y;
  pins.forEach(function(p){if(!p.t)return;var r=p.s.getBoundingClientRect(),d=r.height-H,q=-r.top/d;if(r.bottom<0||r.top>H){return}
-  var o,yy;if(p.i===0){o=1-clamp((q-.25)/.5,0,1);yy=-q*90}else{var a=clamp((q-.06)/.22,0,1),b=clamp((q-.74)/.22,0,1);o=a*(1-b);yy=(1-a)*60-b*60}
+  var o,yy=0;if(p.i===0){o=1-clamp((q-.25)/.5,0,1);yy=-q*90}else o=clamp((H*.52-r.top)/(H*.3),0,1)*clamp((r.bottom-H*.5)/(H*.28),0,1);
   p.t.style.setProperty('--o',o.toFixed(3));p.t.style.setProperty('--y',(calm?0:yy).toFixed(1)+'px');p.t.style.visibility=o<.01?'hidden':'visible'});
- pos+=(g-pos)*(calm?1:.13);var mr=menu.getBoundingClientRect();if(mr.top<H&&mr.bottom>0)paint();
- var c=card.getBoundingClientRect();if(!calm)book.style.setProperty('--rx',(-34*clamp((c.top-H*.12)/(H*.75),0,1)).toFixed(2)+'deg');
+ pos+=(g-pos)*(calm?1:1-Math.exp(-dt*11));var mr=menu.getBoundingClientRect();if(mr.top<H&&mr.bottom>0)paint();
+ var c=card.getBoundingClientRect();if(!calm&&!touch)book.style.setProperty('--rx',(-34*clamp((c.top-H*.12)/(H*.75),0,1)).toFixed(2)+'deg');
  var tl=$('#love').getBoundingClientRect().top;bar.style.transform=c.top<60&&tl>60?'translateY(-120%)':'';
  par.forEach(function(f){var r=f.getBoundingClientRect();if(r.bottom>0&&r.top<H)f.style.setProperty('--py',(calm?0:-14*clamp((H-r.top)/(H+r.height),0,1)).toFixed(2)+'%')})}
-addEventListener('resize',function(){W=innerWidth;H=innerHeight;ly=-1});if(!items.length)return;shown=-1;(function(){var d=items[0].dataset;$('h2 span',plate).textContent=d.ta;$('h2 b',plate).textContent=d.en;$('.pr',plate).textContent=d.pr||'Ask today’s price'})();frame();
+addEventListener('resize',function(){if(touch&&innerWidth===vw)return;vw=W=innerWidth;H=innerHeight;ly=-1});if(!items.length)return;shown=-1;(function(){var d=items[0].dataset;$('h2 span',plate).textContent=d.ta;$('h2 b',plate).textContent=d.en;$('.pr',plate).textContent=d.pr||'Ask today’s price'})();frame();
 
 /* scores count up once */
 var so=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;so.unobserve(e.target);if(calm)return;var v=+e.target.dataset.n,t0=performance.now();(function f(t){var k=clamp((t-t0)/1300,0,1);e.target.textContent=(v*(1-Math.pow(1-k,3))).toFixed(1);if(k<1)requestAnimationFrame(f)})(t0)})});$$('.scores b').forEach(function(b){so.observe(b)});
 
 function stills(){var K={0:'ocean',6:'karaikal',8:'crabmasala',9:'prawnthokku',10:'leaf',11:'tray',12:'squidthokku'};$$('#journey .pin').forEach(function(p,i){if(!K[i])return;var m=new Image();m.src='img/'+K[i]+'.webp';m.alt='';m.className='still';p.prepend(m)})}
 /* loader; if 3D cannot start, show the plain page */
-var t0=Date.now();(function w(){var k=window.KRScene;if(root.classList.contains('loaded'))return;root.style.setProperty('--p',k&&k.progress?Math.max(.1,k.progress):.08);if(D.readyState==='complete'&&(!k||!k.ready)||Date.now()-t0>25000){root.classList.add('no3d');stills();return}setTimeout(w,120)})();
+var t0=Date.now();(function w(){var k=window.KRScene;if(root.classList.contains('loaded'))return;root.style.setProperty('--p',k&&k.progress?Math.max(.1,k.progress):.3);if(Date.now()-t0>20000){root.classList.add('no3d');stills();return}setTimeout(w,120)})();
 })();

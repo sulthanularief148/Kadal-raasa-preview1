@@ -6,7 +6,7 @@ var api=window.KRScene={ready:false};
 if(!window.THREE||!window.KR_A)return;
 var T=THREE,A=window.KR_A,canvas=document.getElementById('world');
 var calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-var gl;try{gl=new T.WebGLRenderer({canvas:canvas,antialias:true,powerPreference:'high-performance'})}catch(e){return}
+var gl;try{gl=new T.WebGLRenderer({canvas:canvas,antialias:!matchMedia("(pointer: coarse)").matches,powerPreference:'high-performance'})}catch(e){return}
 gl.setClearColor(0x04100f,1);gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.0;
 var cam=new T.PerspectiveCamera(42,1,.05,60),W=1,H=1,wide=true;
 
@@ -130,7 +130,7 @@ function path(s){var i=0;while(i<key.length-2&&s>key[i+1][0])i++;var a=key[i],b=
   function cr(j,k){var P=p[j][k],Q=a[j][k],U=b[j][k],V=n[j][k],t2=t*t,t3=t2*t,m0=(U-P)/2,m1=(V-Q)/2;return(2*t3-3*t2+1)*Q+(t3-2*t2+t)*m0+(-2*t3+3*t2)*U+(t3-t2)*m1}
   eye.set(cr(1,0),cr(1,1),cr(1,2));tgt.set(cr(2,0),cr(2,1),cr(2,2));st.side=mix(a[3],b[3],sm(0,1,t))}
 /* linger at each stop */
-function dwell(s){var i=Math.floor(s),f=s-i;return i+mix(f,f*f*f*(f*(6*f-15)+10),.72)}
+function dwell(s){var i=Math.floor(s),f=s-i;return i+mix(f,f*f*(3-2*f),.55)}
 
 function place(p,v){/* one animal: p<0 still in the deep, 0 centre stage, >0 swimming past the lens */
   var o=v.m,c=p<0?-p:p,u=o.material.uniforms,X=wide?1.05:0,Y=wide?-.02:.78,sc=wide?1:.60*clamp(W/H/.46,.8,1.35);o.visible=c<.98;if(!o.visible)return;
@@ -143,7 +143,7 @@ var dummy=new T.Object3D(),camDir=new T.Vector3();
 var FROM=5.93;/* the film takes over here */
 function draw(){
   var s=st.s<0?st.s:dwell(st.s),t=uT.value;api.s=s;
-  if(s>=FROM&&film){film.at((s-6)/6);reel.style.opacity=sm(FROM,6.02,s).toFixed(3);reel.style.visibility='visible'}else if(reel){reel.style.visibility='hidden'}
+  if(s>=FROM&&film){film.at((KRGlide(Math.max(6,st.s))-6)/6);reel.style.opacity=sm(FROM,6.02,s).toFixed(3);reel.style.visibility='visible'}else if(reel&&reel.style.visibility!=='hidden')reel.style.visibility='hidden';
   if(s>6.05){api.dark=0;veil.style.opacity=0;return}
   if(s<4.62){
     uDeep.value=clamp(Math.max(0,s)*.42,0,1.6)*(1-sm(4.05,4.6,s))-sm(4.1,4.6,s)*.6;uRush.value=sm(4.05,4.62,s)*3.2+Math.max(0,s)*.16;
@@ -165,18 +165,26 @@ function draw(){
 var veil=document.getElementById('veil'),reel=document.getElementById('reel'),film=window.KRFilm?KRFilm(reel,{base:'film/inside',n:window.KR_N.inside}):null;api.film=film;
 
 /* ---------- size, scroll, loop ---------- */
-var stops=[].slice.call(document.querySelectorAll('#journey .stop')),mid=[];
-function size(){W=innerWidth;H=innerHeight;wide=W/H>.95;var pr=Math.min(devicePixelRatio||1,W<700?1.6:1.75);gl.setPixelRatio(pr);gl.setSize(W,H,false);cam.aspect=W/H;uAsp.value=W/H;var pa=1538/959,sa=W/H;uHz.value.set(sa>pa?1:sa/pa,sa>pa?pa/sa:1);if(sa>pa)uHz.value.multiplyScalar(.95);else uHz.value.multiplyScalar(.92);roomFit();uPx.value=pr*H/90*.9;
-  mid=stops.map(function(e){return e.offsetTop+(e.offsetHeight-H)/2+(document.getElementById('journey').offsetTop||0)});mid[0]=0;read()}
+var stops=[].slice.call(document.querySelectorAll('#journey .stop')),mid=[],endY=0,q=1;
+/* phones: draw fewer pixels, the picture is soft water anyway */
+var touch=matchMedia('(pointer: coarse)').matches,vw=0;
+function ratio(){return Math.min(devicePixelRatio||1,touch||W<700?1.15:1.5)*q}
+function size(){vw=innerWidth;W=innerWidth;H=canvas.clientHeight||innerHeight;wide=W/H>.95;var pr=ratio();gl.setPixelRatio(pr);gl.setSize(W,H,false);cam.aspect=W/H;uAsp.value=W/H;var pa=1538/959,sa=W/H;uHz.value.set(sa>pa?1:sa/pa,sa>pa?pa/sa:1);if(sa>pa)uHz.value.multiplyScalar(.95);else uHz.value.multiplyScalar(.92);roomFit();uPx.value=pr*H/90*.9;
+  mid=stops.map(function(e){return e.offsetTop+(e.offsetHeight-H)/2+(document.getElementById('journey').offsetTop||0)});mid[0]=0;endY=document.getElementById('journey').offsetHeight+20;read()}
 function read(){var y=scrollY,i=0;while(i<mid.length-2&&y>mid[i+1])i++;st.target=clamp(i+(y-mid[i])/Math.max(1,mid[i+1]-mid[i]),0,mid.length-1)-1;if(film&&st.target>2.2)film.start()}
-addEventListener('resize',size);addEventListener('scroll',read,{passive:true});addEventListener('load',size);
+/* the address bar of a phone changes the height while scrolling: nothing needs to be rebuilt for that */
+addEventListener('resize',function(){if(touch&&innerWidth===vw)return;size()});addEventListener('scroll',read,{passive:true});addEventListener('load',size);
 addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;st.tx=(e.clientX/W-.5)*2;st.ty=(e.clientY/H-.5)*2},{passive:true});st.tx=st.ty=0;
-var last=0,off=false,q=1,slow=0;
-function loop(n){requestAnimationFrame(loop);if(window.KR_FROZEN)return;var dt=Math.min(.05,(n-last)/1000||.016);last=n;off=scrollY>document.getElementById('journey').offsetHeight+20;if(off||document.hidden)return;
-  uT.value+=calm?0:dt;var k=calm?1:1-Math.exp(-dt*5.2);st.s+=(st.target-st.s)*k;st.mx+=((calm?0:st.tx)-st.mx)*.05;st.my+=((calm?0:st.ty)-st.my)*.05;draw();
-  /* step resolution down on slow phones */
-  if(dt>.034)slow++;else slow=Math.max(0,slow-1);if(slow>50&&q>.55){q-=.2;slow=0;gl.setPixelRatio(Math.min(devicePixelRatio||1,1.6)*q);gl.setSize(W,H,false)}}
+var dead=false;api.stop=function(){dead=true;return st.s};
+var last=0,off=false,slow=0,skipd=0;
+function loop(n){requestAnimationFrame(loop);if(window.KR_FROZEN||dead)return;var dt=Math.min(.05,(n-last)/1000||.016);last=n;off=scrollY>endY;if(off||document.hidden)return;
+  /* water that nobody is scrolling through can move at half the frame rate on a phone */
+  if(touch&&Math.abs(st.target-st.s)<.002&&st.s<6&&(skipd^=1))return;if(skipd){skipd=0;dt=Math.min(.05,dt*2)}else if(dt>.034)slow++;else slow=Math.max(0,slow-1);
+  if(slow>14&&st.s<6){slow=0;if(q>.8){q-=.25;gl.setPixelRatio(ratio());gl.setSize(W,H,false)}else return KRJourney.start()}/* still too slow: play the frames instead */
+  uT.value+=calm?0:dt;var k=calm?1:1-Math.exp(-dt*11);st.s+=(st.target-st.s)*k;st.mx+=((calm?0:st.tx)-st.mx)*.05;st.my+=((calm?0:st.ty)-st.my)*.05;draw();}
 api.jump=function(s,t){st.s=st.target=s;if(t!=null)uT.value=t;draw()};api.state=st;api.info=function(){return{calls:gl.info.render.calls,tris:gl.info.render.triangles,wide:wide,s:st.s}};api.cam=cam;api.gl=gl;
 size();api.ready=true;
-(function wait(){if(done>=pending){document.documentElement.classList.add('loaded');api.loaded=true;size();requestAnimationFrame(loop)}else setTimeout(wait,80)})();
+/* send every picture and shader to the graphics chip while the loading screen is up, not during the scroll */
+function warm(){[sea,surf,shop].forEach(function(sc){sc.traverse(function(o){var v=o.visible;if(!v){o.visible=true;(warm.l=warm.l||[]).push(o)}var m=o.material;if(!m)return;Object.keys(m).forEach(function(k){if(m[k]&&m[k].isTexture)gl.initTexture(m[k])});if(m.uniforms)Object.keys(m.uniforms).forEach(function(k){var x=m.uniforms[k].value;if(x&&x.isTexture&&x.image)gl.initTexture(x)})});gl.compile(sc,cam);gl.autoClear=true;gl.render(sc,cam)});(warm.l||[]).forEach(function(o){o.visible=false})}
+(function wait(){if(done>=pending){warm();document.documentElement.classList.add('loaded');api.loaded=true;size();requestAnimationFrame(loop)}else setTimeout(wait,80)})();
 })();
